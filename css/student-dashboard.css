@@ -1,0 +1,92 @@
+/* MONU: Styles for Student Dashboard Widgets */
+
+/* MONU: FIX - Add padding to the bottom of the main content area */
+main.main-wrapper {
+    padding-bottom: 100px; /* Ensures space for content above the footer */
+}
+
+/* ... existing styles below ... */
+/* Activity Feed Style */
+.activity-item {
+    border-bottom: 1px solid #f0f0f0;
+    padding: 8px 4px;
+    font-size: 0.85rem;
+}
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+/* Vocabulary Balloons Feature */
+#vocab-burst-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: 999;
+    pointer-events: none;
+}
+
+.vocab-word {
+    position: absolute; /* MONU: FIX - This MUST be absolute. Removed the conflicting "position: relative;" line below. */
+    bottom: -200px;
+    width: 150px;
+    height: 190px;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 0.2s ease-in-out;
+    animation: 
+        floatUpSimple 30s linear infinite,
+        glow 4s ease-in-out infinite alternate; 
+}
+
+.vocab-word .word-text {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 150%; /* Allows the label to be wider than the balloon if needed */
+    
+    /* MONU: As per your request - Background color and padding added */
+    background-color: rgba(255, 255, 255, 0.9); /* Semi-transparent white background */
+    padding: 3px 8px;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1); /* Optional: Adds a subtle shadow */
+
+    color: #212529;
+    font-weight: 600;
+    font-size: 13px;
+    text-align: center;
+
+    /* These properties ensure the text stays on one line */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap; 
+}
+
+.vocab-word:hover {
+    transform: scale(1.1);
+    animation-play-state: paused;
+}
+
+.vocab-word.burst {
+    transform: scale(2);
+    opacity: 0;
+    transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+@keyframes floatUpSimple {
+    from { transform: translateY(0); }
+    to { transform: translateY(-120vh); }
+}
+
+@keyframes glow {
+    from { filter: drop-shadow(0 0 4px rgba(255, 255, 150, 0.5)); }
+    to { filter: drop-shadow(0 0 12px rgba(255, 255, 150, 0.9)); }
+}
+/* MONU: FIX - Removed extra closing brace from here */
