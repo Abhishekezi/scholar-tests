@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Avatar Tutor</title>
+    <style>
+      body { margin: 0; }
+      canvas { width: 100%; height: 100% }
+      #micBtn {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 20px;
+        font-size: 16px;
+        background: #0078ff;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="micBtn">🎤 Speak</button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+      // --- Scene Setup ---
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({antialias: true});
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.body.appendChild(renderer.domElement);
+
+      // Lights
+      const light = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5);
+      scene.add(light);
+
+      // Load avatar
+      const loader = new THREE.GLTFLoader();
+      loader.load("https://models.readyplayer.me/68a20c8bb63b0dc9e08c45f9.glb", function(gltf) {
+        const model = gltf.scene;
+        scene.add(model);
+
+        // Center model
+        model.position.set(0, -1.5, 0);
+
+        // Fit camera to model
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3()).length();
+        const center = box.getCenter(new THREE.Vector3());
+
+        camera.position.set(center.x, center.y, size * 1.2);
+        camera.lookAt(center);
+      });
+
+      // Orbit Controls
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      // Animate
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      // Resize handler
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // --- Step 2: Voice Input ---
+      function startListening() {
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = "en-US";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.start();
+
+        recognition.onresult = (event) => {
+          const userSpeech = event.results[0][0].transcript;
+          console.log("You said:", userSpeech);
+          alert("You said: " + userSpeech); // later we’ll send this to ChatGPT
+        };
+
+        recognition.onerror = (event) => {
+          console.error("Speech recognition error:", event.error);
+        };
+      }
+
+      // Button click to start listening
+      document.getElementById("micBtn").addEventListener("click", startListening);
+    </script>
+  </body>
+</html>

@@ -40,6 +40,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $student_data) {
     $academic_board = $_POST['academic_board'] ?? null;
     $class = $_POST['class'] ?? null;
     $password = $_POST['password'] ?? '';
+    
+    // *** FIX: Correctly handle the 'is_active' checkbox value ***
+    $is_active = isset($_POST['is_active']) ? 1 : 0;
+    
     $editor_id = $_SESSION['user_id']; // Student is editing their own profile
 
     // Photo upload specific variables
@@ -182,10 +186,11 @@ $dummy_image_path = 'assets/img/dummy-profile.png';
 $current_photo_full_path = $dummy_image_path;
 if ($student_data && !empty($student_data['photo'])) {
     $potential_user_photo_path = 'uploads/photos/' . htmlspecialchars($student_data['photo']);
-    if (file_exists($_SERVER['DOCUMENT_ROOT'] . '/student/' . $potential_user_photo_path)) {
+    if (file_exists($_SERVER['DOCUMENT_ROOT'] . '/scholar-test-new/' . $potential_user_photo_path)) { // Adjusted path
         $current_photo_full_path = $potential_user_photo_path;
     }
 }
+
 
 // Fetch all active academic boards and classes for dropdowns (in case of POST error)
 $all_boards = mysqli_fetch_all(mysqli_query($conn, "SELECT board_id, board_name FROM academic_boards WHERE is_active = 1 ORDER BY board_name"), MYSQLI_ASSOC);
@@ -330,15 +335,15 @@ include 'sidebar-student.php';
                                 <div class="form-group row">
                                     <label class="col-md-3 col-form-label" for="is_active">Status:</label>
                                     <div class="col-md-1.5">
-                                        <input type="checkbox" id="is_active" name="is_active" value="1" <?php echo ($student_data['is_active'] ?? ($_POST['is_active'] ?? 1)) ? 'checked' : ''; ?>> Active
+                                        <input type="checkbox" id="is_active" name="is_active" value="1" <?php echo ($student_data['is_active'] ?? 1) ? 'checked' : ''; ?>> Active
                                     </div>
                                 </div>
                                 
                                 <div class="form-actions">
                                     <div class="form-group row">
                                         <div class="col-md-9 ml-md-auto btn-list">
-                                            <button class="btn btn-primary btn-rounded" type="submit">Update Student</button>
-                                            <a href="manage_students.php" class="btn btn-outline-default btn-rounded">Cancel</a>
+                                            <button class="btn btn-primary btn-rounded" type="submit">Update Profile</button>
+                                            <a href="index-student.php" class="btn btn-outline-default btn-rounded">Cancel</a>
                                         </div>
                                     </div>
                                 </div>
@@ -361,13 +366,46 @@ include 'footer.php';
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Ensure setupDependentDropdown function is defined in assets/js/script.js
-    setupDependentDropdown('academic_board', 'class', 'boardId');
+    // This function should hide/show class options based on the selected board
+    function setupDependentDropdown(boardSelectId, classSelectId, boardIdDataAttribute) {
+        const boardSelect = document.getElementById(boardSelectId);
+        const classSelect = document.getElementById(classSelectId);
+        const classOptions = Array.from(classSelect.options);
+        const previousValue = classSelect.getAttribute('data-previous-value');
 
-    // Manually trigger change on academic_board after initial load to filter classes correctly,
-    // especially important when coming from a redirect or initial page load with pre-selected values.
-    const academicBoardSelect = document.getElementById('academic_board');
-    if (academicBoardSelect) {
-        academicBoardSelect.dispatchEvent(new Event('change'));
+        function filterClasses() {
+            const selectedBoardId = boardSelect.value;
+            let hasSelected = false;
+
+            // Start from index 1 to skip "Select Class"
+            for (let i = 1; i < classOptions.length; i++) {
+                const option = classOptions[i];
+                const optionBoardId = option.getAttribute('data-board-id');
+
+                if (selectedBoardId === "" || optionBoardId === selectedBoardId) {
+                    option.style.display = 'block';
+                    if (option.value === previousValue) {
+                        option.selected = true;
+                        hasSelected = true;
+                    }
+                } else {
+                    option.style.display = 'none';
+                    if (option.selected) {
+                        option.selected = false;
+                    }
+                }
+            }
+
+            if (!hasSelected) {
+                classSelect.selectedIndex = 0; // "Select Class"
+            }
+        }
+        
+        boardSelect.addEventListener('change', filterClasses);
+        // Initial filter on page load
+        filterClasses();
     }
+    
+    setupDependentDropdown('academic_board', 'class', 'data-board-id');
 });
 </script>
